@@ -1,0 +1,43 @@
+name: CI/CD Pipeline for Node.js Web App  # Workflow name (shows in GitHub Actions UI)
+
+on:  # Triggers
+  push:  # On push events
+    branches:  # To these branches
+      - main
+
+jobs:  # Define jobs (run in parallel or sequentially)
+  test:  # Job 1: Testing
+    runs-on: ubuntu-latest  # Use latest Ubuntu VM
+    steps:  # Sequence of steps
+      - name: Checkout code  # Step 1: Get repo code
+        uses: actions/checkout@v4  # Official action for checkout
+
+      - name: Set up Node.js  # Step 2: Install Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18'  # Match our app's version
+
+      - name: Install dependencies  # Step 3: npm install
+        run: npm install
+
+      - name: Run tests  # Step 4: Run tests
+        run: npm test
+
+  build-and-push:  # Job 2: Build & Push (depends on test)
+    runs-on: ubuntu-latest
+    needs: test  # Only if test succeeds
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Log in to Docker Hub  # Login for push
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKER_USERNAME }}  # From GitHub secrets
+          password: ${{ secrets.DOCKER_PASSWORD }}  # Access token
+
+      - name: Build Docker image  # Build with tag
+        run: docker build -t ${{ secrets.DOCKER_USERNAME }}/node-ci-cd-demo:latest .
+
+      - name: Push Docker image to Docker Hub  # Push
+        run: docker push ${{ secrets.DOCKER_USERNAME }}/node-ci-cd-demo:latest
